@@ -11,6 +11,18 @@ class Hardware
     public const int Custom = 255;  // max fan is ignored in every other mode
     ManagementObject fan, game;
 
+    // Lenovo's model code, such as 82K8. Empty if Windows does not say.
+    public static string Model()
+    {
+        try
+        {
+            using (var s = new ManagementObjectSearcher("SELECT Model FROM Win32_ComputerSystem"))
+                foreach (ManagementObject o in s.Get()) return ((o["Model"] as string) ?? "").Trim();
+        }
+        catch (Exception) { }  // unknown counts as untested, so the user is asked
+        return "";
+    }
+
     static ManagementObject First(string cls)
     {
         using (var s = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM " + cls))

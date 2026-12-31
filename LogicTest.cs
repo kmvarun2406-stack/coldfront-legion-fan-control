@@ -22,13 +22,16 @@ static class LogicTest
         p.Update(12, 75, 40, 90, true, S); Check(p.MaxOn, "on at trigger");
         p.Update(14, 66, 40, 90, true, S); Check(p.MaxOn, "stays on inside the cool-down gap");
         p.Update(16, 0, 40, 90, true, S); Check(p.MaxOn, "missing reading keeps state");
-        p.Update(18, 65, 40, 90, true, S); Check(!p.MaxOn, "off at trigger - gap");
+        p.Update(18, 65, 40, 90, true, S); Check(p.MaxOn, "runs for at least a minute");
+        p.Update(71, 65, 40, 90, true, S); Check(p.MaxOn, "still on just before a minute");
+        p.Update(72, 65, 40, 90, true, S); Check(!p.MaxOn, "off at trigger - gap");
+        p = Playing();
         p.Update(20, 80, 40, 90, true, S); p.Dismiss();
         p.Update(22, 85, 40, 90, true, S); Check(!p.MaxOn, "dismissed stays off");
         p.Update(24, 85, 40, 0, true, S); p.Update(50, 85, 40, 0, true, S); Check(p.Gaming, "loading screen does not end game");
         p.Update(84, 85, 40, 0, true, S); Check(!p.Gaming, "game ends after 60 s idle");
         p.Update(86, 85, 40, 90, true, S); p.Update(96, 85, 40, 90, true, S); Check(p.MaxOn, "next game works after dismiss");
-        p.Update(98, 85, 40, 90, false, S); Check(!p.MaxOn, "off on battery");
+        p.Update(98, 85, 40, 90, false, S); Check(!p.MaxOn, "off on battery, even inside the first minute");
         p.Update(99, 85, 40, 90, true, new Settings { Auto = false }); Check(!p.MaxOn, "off when disabled");
     }
 
@@ -40,7 +43,8 @@ static class LogicTest
         p.Update(9, 70, 40, 0, true, s); p.Update(11, 80, 40, 0, true, s); p.Update(19, 80, 40, 0, true, s); Check(!p.MaxOn, "spike timer restarts");
         p.Update(21, 80, 40, 0, true, s); Check(p.MaxOn && !p.Gaming, "on without a game after 10 s of heat");
         p.Update(23, 70, 40, 0, true, s); Check(p.MaxOn, "stays on inside the gap");
-        p.Update(25, 65, 40, 0, true, s); Check(!p.MaxOn, "off when cooled");
+        p.Update(81, 65, 40, 0, true, s); Check(!p.MaxOn, "off when cooled");
+        p = new Policy();
         p.Update(30, 80, 40, 0, true, s); p.Update(40, 80, 40, 0, true, s); p.Dismiss();
         p.Update(42, 85, 40, 0, true, s); p.Update(90, 85, 40, 0, true, s); Check(!p.MaxOn && p.Dismissed, "turned off by hand stays off while hot");
         p.Update(92, 64, 40, 0, true, s); p.Update(94, 80, 40, 0, true, s); p.Update(104, 80, 40, 0, true, s); Check(p.MaxOn, "works again after cooling");
@@ -70,7 +74,7 @@ static class LogicTest
         p.Update(10, 60, 72, 0, true, s); Check(p.MaxOn && p.ByGpu, "a hot GPU starts max fan while the CPU is cool");
         p.Update(12, 80, 61, 0, true, s); p.Update(22, 80, 61, 0, true, s); Check(p.MaxOn && !p.ByGpu, "CPU joins");
         p.Update(24, 80, 60, 0, true, s); Check(p.MaxOn, "GPU cooling does not stop max fan the CPU still needs");
-        p.Update(26, 65, 60, 0, true, s); Check(!p.MaxOn, "off when both have cooled");
+        p.Update(82, 65, 60, 0, true, s); Check(!p.MaxOn, "off when both have cooled");
 
         p = new Policy();
         for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 60, 90, true, s);
@@ -139,7 +143,10 @@ static class LogicTest
             var s = Settings.Load(); Check(!s.Auto && s.Trigger == 80 && s.Restore == 2, "old settings file still loads");
             s.Fan1 = "Left = CPU"; s.Save(); s.Save();
             Check(Settings.Load().Fan1 == "Left = CPU", "text with = survives");
-            s.Reset(); Check(s.Trigger == 75 && s.Restore == 2, "reset keeps the pending mode restore");
+            Check(s.MayRunOn("82K8") && !s.MayRunOn("82JQ") && !s.MayRunOn(""), "only the tested model runs without asking");
+            s.AcceptedModel = "82JQ"; s.Save(); s = Settings.Load(); s.Reset();
+            Check(s.MayRunOn("82JQ") && !s.MayRunOn("82JU") && !s.MayRunOn(""), "an accepted laptop is remembered, another one is not");
+            Check(s.Trigger == 75 && s.Restore == 2, "reset keeps the pending mode restore");
             File.WriteAllLines(file, new[] { "junk", "=", "Trigger=999", "GpuTrigger=5", "Warm=80", "Hot=10", "HotColor=red", "Fan2=   ", "History=7", "Restore=255", "Motion=x" });
             s = Settings.Load();
             Check(s.Trigger == 90 && s.GpuTrigger == 65 && s.Hot == 85 && s.HotColor == "#FF5A52" && s.Fan2 == "Fan 2" && s.History == 5 && s.Restore == 0 && s.Motion == 2, "bad values are repaired");

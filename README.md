@@ -25,11 +25,14 @@ Choose the theme, the colours for cool, warm and hot, fan names, amount of airfl
 
 ## Before you use it
 
-**Tested on one laptop only,** with BIOS HACN46WW. Other Legion models may use different sensors or commands. Use it at your own risk.
+**Tested on one laptop only,** with BIOS HACN46WW. Other Legion models may use different sensors or commands, so Coldfront warns you and asks before it runs on one. Use it at your own risk.
 
 - It needs administrator rights, because Windows only allows administrators to reach the fan controls.
 - Max fan needs the charger, and switches the laptop to Lenovo's Custom Mode while it is on. That may change CPU and GPU power limits.
-- If the fans behave oddly, press Fn+Q to change power mode, or restart the laptop.
+- **Use one fan app at a time.** Lenovo Vantage, Legion Toolkit and similar apps can change the power mode while Coldfront is using it. Coldfront then turns max fan off and leaves the new mode alone.
+- **Exit from the tray, not Task Manager.** If Coldfront is killed while max fan is on, the fans can stay on max. Open Coldfront again and it hands them back. You can also press Fn+Q or restart the laptop.
+- **Windows may warn you or block it.** The app is not signed. Smart App Control, if it is on, can stop unsigned apps from running at all.
+- Once max fan starts by itself, it runs for at least a minute, so the fans don't keep switching on and off.
 
 ## Build
 

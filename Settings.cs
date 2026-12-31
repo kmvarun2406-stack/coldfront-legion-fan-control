@@ -12,6 +12,7 @@ class Settings
     public int Warm = 65, Hot = 80, Motion = 2, Airflow = 60, History = 5;
     public string Theme = "windows", CoolColor = "#4CC2FF", WarmColor = "#FF9D3B", HotColor = "#FF5A52";
     public string Fan1 = "Fan 1", Fan2 = "Fan 2";
+    public string AcceptedModel = "";  // untested laptop the user chose to run on anyway
     public int Restore;  // mode to go back to while max fan is on; survives a crash. 0 = none
 
     public static string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Coldfront");
@@ -59,8 +60,10 @@ class Settings
     public void Reset()
     {
         var fresh = new Settings();
-        foreach (var f in Fields) if (f.Name != "Restore") f.SetValue(this, f.GetValue(fresh));
+        foreach (var f in Fields) if (f.Name != "Restore" && f.Name != "AcceptedModel") f.SetValue(this, f.GetValue(fresh));
     }
+
+    public bool MayRunOn(string model) { return model == "82K8" || model != "" && model == AcceptedModel; }
 
     static int Clamp(int v, int min, int max) { return Math.Max(min, Math.Min(max, v)); }
     static int OneOf(int v, int fallback, params int[] allowed) { return Array.IndexOf(allowed, v) >= 0 ? v : fallback; }

@@ -226,7 +226,7 @@ class MainUi
     {
         LoadControls();
         autoText.Text = AnyAuto
-            ? "Starts at " + Chips(0, " or ") + (settings.Always ? "" : " in games") + ". Stops " + settings.CoolDown + "° lower. Drag a marker to change it."
+            ? "Starts at " + Chips(0, " or ") + (settings.Always ? "" : " in games") + ". Stops " + settings.CoolDown + "° lower, after 1 min or more. Drag a marker to change it."
             : "Off. Max fan only runs when you turn it on.";
         fanA.Name = settings.Fan1; fanB.Name = settings.Fan2;
         graph.Minutes = settings.History;
@@ -365,7 +365,7 @@ class MainUi
         if (s.Error != null) text = "Can't read the fans. Trying again. " + s.Error;
         else if (!s.OnAc) text = "On battery. Plug in the charger to use max fan.";
         else if (s.MaxOn)
-            text = (s.Automatic ? (s.Gaming ? "Max fan is on for your game. " : (s.ByGpu ? "GPU" : "CPU") + " is hot, so max fan is on. ") : s.MinutesLeft > 0 ? "Max fan is on for " + s.MinutesLeft + " more min. " : "Max fan is on. ")
+            text = (s.Automatic ? (s.Gaming ? "Max fan is on for your game. " : (s.ByGpu ? "GPU" : "CPU") + " got hot, so max fan is on. ") : s.MinutesLeft > 0 ? "Max fan is on for " + s.MinutesLeft + " more min. " : "Max fan is on. ")
                  + (s.Mode >= 1 && s.Mode <= 3 ? ModeNames[s.Mode - 1] + " mode applies when it turns off." : "");
         else if (s.Gaming && AnyAuto) text = s.Dismissed ? "Game detected. Automatic max fan is paused until it ends." : "Game detected. Max fan starts at " + Chips(0, " or ") + ".";
         else if (s.Dismissed && AnyAuto) text = "Automatic max fan is paused until " + Chips(settings.CoolDown, " and ") + ".";
@@ -456,10 +456,25 @@ static class App
 #endif
     }
 
+    static bool ModelOk(Settings settings)
+    {
+        string model = Hardware.Model();
+        if (settings.MayRunOn(model)) return true;
+        var answer = MessageBox.Show("Coldfront has only been tested on the Legion S7 15ACH6 (82K8). "
+            + (model == "" ? "This laptop's model could not be read." : "This laptop is " + model + ".")
+            + "\n\nFan control may not work here, or may behave in unexpected ways. Continue anyway?",
+            "Coldfront", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return false;
+        settings.AcceptedModel = model;
+        try { settings.Save(); } catch (IOException) { } catch (UnauthorizedAccessException) { }  // then it asks again next time
+        return true;
+    }
+
     static void Run(EventWaitHandle show)
     {
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var settings = Settings.Load();
+        if (!ModelOk(settings)) return;  // before anything touches the fans
         var history = new History();
         MainUi ui = null;  // exists only while the window is open
         var alerts = new Alerts();

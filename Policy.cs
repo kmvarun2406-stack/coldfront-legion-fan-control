@@ -4,7 +4,10 @@ class Heat
     const double SpikeAfter = 10;  // outside games the chip must stay hot this long, so opening an app does not start the fans
     const double LostAfter = 30;   // a sleeping GPU may stop reporting; without this, max fan could stay on for good
 
+    const double MinimumOn = 60;   // stops the fans from switching on and off every few seconds
+
     double? hotSince, lostSince;
+    double onSince;
 
     public bool On;
     public bool Cooled { get; private set; }
@@ -19,8 +22,8 @@ class Heat
         if (enabled && temp >= trigger) { if (hotSince == null) hotSince = now; }
         else if (!enabled || asleep || temp > 0) hotSince = null;
 
-        if (Cooled) On = false;
-        else if (temp >= trigger && (gaming || now - hotSince >= SpikeAfter)) On = true;
+        if (!enabled || asleep || Cooled && now - onSince >= MinimumOn) On = false;
+        else if (!On && temp >= trigger && (gaming || now - hotSince >= SpikeAfter)) { On = true; onSince = now; }
     }
 }
 

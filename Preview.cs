@@ -215,7 +215,7 @@ static class Preview
         foreach (var f in Settings.Fields)
         {
             var c = ui.Window.FindName("S_" + f.Name);
-            if (f.Name == "Trigger" || f.Name == "GpuTrigger" || f.Name == "Restore") continue;
+            if (f.Name == "Trigger" || f.Name == "GpuTrigger" || f.Name == "Restore" || f.Name == "AcceptedModel") continue;
             Check(c != null, f.Name + " has a control");
             int was = changes; var v0 = f.GetValue(s);
             if (c is CheckBox) Click((CheckBox)c);
