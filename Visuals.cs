@@ -369,7 +369,7 @@ class HistoryGraph : FrameworkElement
 
     protected override void OnMouseMove(MouseEventArgs e) { mouseX = e.GetPosition(this).X; InvalidateVisual(); }
     protected override void OnMouseLeave(MouseEventArgs e) { mouseX = null; InvalidateVisual(); }
-    public void PointAt(double x) { mouseX = x; InvalidateVisual(); }
+    public void PointAt(double? x) { mouseX = x; InvalidateVisual(); }
 
     const double Left = 34, Right = 44, Top = 34, Bottom = 24;
     double Y(double part) { return Top + (ActualHeight - Top - Bottom) * (1 - Math.Max(0, Math.Min(1, part))); }

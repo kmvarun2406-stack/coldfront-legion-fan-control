@@ -1,28 +1,34 @@
 # Coldfront
 
-Fan control for the Lenovo Legion S7 15ACH6. Shows live fan speed and temperature, and turns on max fan by hand or by itself when the CPU gets hot.
+**Keep a Legion S7 cool without watching it.** Coldfront turns on max fan when your CPU gets hot, then hands the fans back to Lenovo once it cools.
 
-![Coldfront at 47 degrees](docs/cool.png)
-![Coldfront at 83 degrees with max fan on](docs/hot.png)
+![The CPU heats up, max fan starts by itself, and the CPU cools down](docs/coldfront.gif)
 
-*Screenshots show sample values.*
+*Animation made in the app's own window with sample values, and sped up.*
 
-## Features
+> Made for and tested on the **Legion S7 15ACH6 (82K8)** only. It switches between Lenovo's automatic control and max fan. It cannot hold an exact RPM, because this firmware ignores custom fan curves.
 
-- Max fan from the window, either fan, the tray menu or Ctrl+Alt+M (off by default)
-- Automatic max fan above a temperature you choose, any time or only while gaming
-- Quiet, Balanced and Performance power modes
-- Temperature and fan speed graph, Windows alerts, and a CSV log for checking a session later
-- Themes, colours, motion and more under Customise
-- Unloads its window in the tray to save memory
+## What it does
+
+- **Cools by itself.** Drag the marker on the dial to choose the temperature that starts max fan, any time or only while gaming.
+- **One click for max.** Click a fan, use the button or the tray menu, or turn on Ctrl+Alt+M.
+- **Shows what is happening.** Live fan speed, CPU and GPU temperature, and a graph of up to 30 minutes.
+- **Tells you.** Windows alerts when max fan starts or stops, or the CPU reaches 90°C.
+- **Stays out of the way.** Closing the window unloads it. Fan control keeps running in the tray.
+- **Switches power mode.** Quiet, Balanced and Performance.
+
+## Make it yours
+
+![The Customise panel with violet as the cool colour](docs/customise.png)
+
+Choose the theme, the colours for cool, warm and hot, fan names, amount of airflow, alerts, a max fan timer and more.
 
 ## Before you use it
 
-**Tested on one laptop only:** Legion S7 15ACH6 (82K8), BIOS HACN46WW. Other Legion models may use different sensors or commands. Use it at your own risk.
+**Tested on one laptop only,** with BIOS HACN46WW. Other Legion models may use different sensors or commands. Use it at your own risk.
 
 - It needs administrator rights, because Windows only allows administrators to reach the fan controls.
 - Max fan needs the charger, and switches the laptop to Lenovo's Custom Mode while it is on. That may change CPU and GPU power limits.
-- It cannot set an exact speed. This firmware ignores custom fan curves.
 - If the fans behave oddly, press Fn+Q to change power mode, or restart the laptop.
 
 ## Build

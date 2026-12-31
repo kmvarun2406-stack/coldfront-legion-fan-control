@@ -25,7 +25,7 @@ static class Preview
         Settings.Dir = Path.Combine(dir, "settings");  // never the user's own settings
         if (Directory.Exists(Settings.Dir)) Directory.Delete(Settings.Dir, true);
         new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-        if (args.Length > 1) return MemoryTest();
+        if (args.Length > 1) return args[1] == "frames" ? Frames() : MemoryTest();
         try
         {
             MakeIcon();
@@ -82,6 +82,34 @@ static class Preview
         log.WriteLine(failures == 0 ? "memory test passed" : "memory test failed");
         File.WriteAllText(Path.Combine(dir, "memory-test.txt"), log.ToString());
         return failures;
+    }
+
+    // Frames for the README animation: the CPU heats up, max fan starts, the CPU cools. Sample values.
+    static int Frames()
+    {
+        var ui = Open(new Settings { Theme = "dark" });
+        FillGraph(ui, 50, 1500);
+        ((HistoryGraph)ui.Find<Grid>("GraphHost").Children[0]).PointAt(null);
+        var start = DateTime.UtcNow;
+        const int count = 160;
+        for (int i = -60; i < count; i++)
+        {
+            double t = Math.Max(0, i) / (double)count;
+            bool max = t > 0.28 && t < 0.62;  // 75 degrees on the way up, 65 on the way down
+            double heat = t < 0.4 ? t / 0.4 : t < 0.8 ? 1 - (t - 0.4) / 0.4 : 0;
+            double fast = t < 0.28 ? 0 : t < 0.34 ? (t - 0.28) / 0.06 : t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35;
+            if (i % 8 == 0)
+            {
+                var s = Snap((int)(49 + 35 * heat * heat * (3 - 2 * heat)), (int)(15 + 28 * fast) * 100);
+                s.Fan2 = Math.Min(4300, s.Fan2); s.MaxOn = s.Automatic = max; s.Mode = 2;
+                if (i >= 0) history.Add(start.AddSeconds(i * 0.6), s.Cpu, s.Fan1);
+                ui.Show(s);
+            }
+            for (int k = 0; k < 2; k++) ui.Tick(0.014);
+            if (i >= 0) Save(ui, "frame-" + i.ToString("000"));
+        }
+        ui.Window.Close();
+        return 0;
     }
 
     static MainUi Open(Settings s)
