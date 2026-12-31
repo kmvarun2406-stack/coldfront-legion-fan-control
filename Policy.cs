@@ -1,19 +1,46 @@
+// One chip's trigger: on when hot, off once it has cooled by the gap.
+class Heat
+{
+    const double SpikeAfter = 10;  // outside games the chip must stay hot this long, so opening an app does not start the fans
+    const double LostAfter = 30;   // a sleeping GPU may stop reporting; without this, max fan could stay on for good
+
+    double? hotSince, lostSince;
+
+    public bool On;
+    public bool Cooled { get; private set; }
+    public bool Hot { get { return hotSince != null; } }
+
+    public void Update(double now, int temp, bool enabled, int trigger, int gap, bool gaming, bool canSleep)
+    {
+        if (temp > 0) lostSince = null; else if (lostSince == null) lostSince = now;  // 0 means the sensor gave no reading
+        bool asleep = canSleep && lostSince != null && now - lostSince >= LostAfter;
+        Cooled = !enabled || asleep || temp > 0 && temp <= trigger - gap;
+
+        if (enabled && temp >= trigger) { if (hotSince == null) hotSince = now; }
+        else if (!enabled || asleep || temp > 0) hotSince = null;
+
+        if (Cooled) On = false;
+        else if (temp >= trigger && (gaming || now - hotSince >= SpikeAfter)) On = true;
+    }
+}
+
 // Decides when automatic max fan is on. No hardware access, so LogicTest can check it.
 class Policy
 {
-    const double SpikeAfter = 10;  // outside games the CPU must stay hot this long, so opening an app does not start the fans
     const double StartAfter = 10, StopAfter = 60;  // seconds; the long stop rides out menus and loading screens
 
-    double? busySince, idleSince, hotSince;
+    readonly Heat cpu = new Heat(), gpu = new Heat();
+    double? busySince, idleSince;
 
     public bool Gaming { get; private set; }
-    public bool MaxOn { get; private set; }
     public bool Dismissed { get; private set; }
+    public bool MaxOn { get { return cpu.On || gpu.On; } }
+    public bool ByGpu { get { return gpu.On && !cpu.On; } }  // only the GPU is keeping max fan on
 
-    // User turned max fan off, or pressed Fn+Q: stay off until this game ends, or outside games until the CPU cools.
-    public void Dismiss() { Dismissed = Dismissed || Gaming || MaxOn || hotSince != null; MaxOn = false; }
+    // User turned max fan off, or pressed Fn+Q: stay off until this game ends, or outside games until both chips cool.
+    public void Dismiss() { Dismissed = Dismissed || Gaming || MaxOn || cpu.Hot || gpu.Hot; cpu.On = gpu.On = false; }
 
-    public void Update(double now, int temp, double load, bool onAc, Settings s)
+    public void Update(double now, int cpuTemp, int gpuTemp, double load, bool onAc, Settings s)
     {
         if (load >= s.GameLoad) { if (busySince == null) busySince = now; } else busySince = null;
         if (load < s.GameLoad / 2.0) { if (idleSince == null) idleSince = now; } else idleSince = null;
@@ -21,13 +48,10 @@ class Policy
         if (!Gaming && busySince != null && now - busySince >= StartAfter) Gaming = true;
         if (Gaming && idleSince != null && now - idleSince >= StopAfter) Gaming = false;
 
-        bool cooled = temp > 0 && temp <= s.Trigger - s.CoolDown;  // 0 means the sensor gave no reading
-        if (temp >= s.Trigger) { if (hotSince == null) hotSince = now; } else if (temp > 0) hotSince = null;
-        if (Dismissed && !Gaming && (cooled || !s.Always)) Dismissed = false;
-
-        if (!s.Auto || !onAc || Dismissed || !(Gaming || s.Always)) MaxOn = false;
-        else if (temp >= s.Trigger && (Gaming || now - hotSince >= SpikeAfter)) MaxOn = true;
-        else if (cooled) MaxOn = false;
+        cpu.Update(now, cpuTemp, s.Auto, s.Trigger, s.CoolDown, Gaming, false);
+        gpu.Update(now, gpuTemp, s.GpuAuto, s.GpuTrigger, s.CoolDown, Gaming, true);
+        if (Dismissed && !Gaming && (cpu.Cooled && gpu.Cooled || !s.Always)) Dismissed = false;
+        if (!onAc || Dismissed || !(Gaming || s.Always)) cpu.On = gpu.On = false;
     }
 }
 
@@ -55,10 +79,11 @@ class Alerts
         if (last != null)
         {
             if (!last.MaxOn && s.MaxOn && s.Automatic && set.AlertOn)
-                text = "Max fan on. CPU reached " + s.Cpu + "°C.";
-            if (last.MaxOn && last.Automatic && !s.MaxOn && !s.Dismissed && set.Auto && set.AlertOff)
+                text = "Max fan on. " + (s.ByGpu ? "GPU reached " + s.Gpu : "CPU reached " + s.Cpu) + "°C.";
+            if (last.MaxOn && last.Automatic && !s.MaxOn && !s.Dismissed && (last.ByGpu ? set.GpuAuto : set.Auto) && set.AlertOff)
                 text = !s.OnAc ? "Max fan off. The charger was unplugged."
-                     : s.Cpu <= set.Trigger - set.CoolDown ? "Max fan off. CPU cooled to " + s.Cpu + "°C."
+                     : last.ByGpu && s.Gpu <= set.GpuTrigger - set.CoolDown ? "Max fan off. GPU cooled to " + s.Gpu + "°C."
+                     : !last.ByGpu && s.Cpu <= set.Trigger - set.CoolDown ? "Max fan off. CPU cooled to " + s.Cpu + "°C."
                      : last.Gaming && !s.Gaming ? "Max fan off. Your game ended."
                      : null;  // the user changed a setting
         }

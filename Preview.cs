@@ -149,7 +149,7 @@ static class Preview
     static void Shots()
     {
         Shot("dark-cool", new Settings { Theme = "dark" }, Snap(47, 1500), new Point(560, 330), false);
-        var hot = Snap(83, 4200); hot.MaxOn = hot.Automatic = hot.Gaming = true; hot.Mode = 3;
+        var hot = Snap(83, 4200); hot.MaxOn = hot.Automatic = hot.Gaming = true; hot.Mode = 3; hot.Gpu = 77;
         Shot("dark-hot", new Settings { Theme = "dark" }, hot, new Point(860, 180), false);
         var battery = Snap(66, 1900); battery.OnAc = false; battery.Mode = 2;
         Shot("light-battery", new Settings { Theme = "light" }, battery, new Point(500, 600), false);
@@ -215,7 +215,7 @@ static class Preview
         foreach (var f in Settings.Fields)
         {
             var c = ui.Window.FindName("S_" + f.Name);
-            if (f.Name == "Trigger" || f.Name == "Restore") continue;
+            if (f.Name == "Trigger" || f.Name == "GpuTrigger" || f.Name == "Restore") continue;
             Check(c != null, f.Name + " has a control");
             int was = changes; var v0 = f.GetValue(s);
             if (c is CheckBox) Click((CheckBox)c);
@@ -231,6 +231,9 @@ static class Preview
         Check(!dial.IsEnabled, "dial marker is off when auto is off");
         s.Auto = true; dial.Value = 82; Check(s.Trigger == 82, "dial sets the trigger");
         dial.Value = 500; Check(s.Trigger == 90, "dial cannot leave its range");
+        var gpuDial = (HeatDial)ui.Find<Grid>("GpuDialHost").Children[0];
+        Check(!gpuDial.IsEnabled, "GPU marker is off when GPU auto is off");
+        s.GpuAuto = true; gpuDial.Value = 70; Check(s.GpuTrigger == 70 && s.Trigger == 90, "each dial sets only its own trigger");
         Pump(500); Check(Settings.Load().Trigger == 90, "changes are saved");
 
         s.Restore = 2;
@@ -247,7 +250,7 @@ static class Preview
                     Check(Look.Contrast(Look.ForTemp(t, set, Look.Hex(bg)), Look.Hex(bg)) >= 4.5, "contrast " + b.CommandParameter + " at " + t);
                 }
 
-        foreach (var size in new[] { new Size(960, 660), new Size(1700, 1000) })
+        foreach (var size in new[] { new Size(1100, 660), new Size(1700, 1000) })
         {
             ui.Window.Width = size.Width; ui.Window.Height = size.Height; ui.Window.UpdateLayout(); Pump(50);
             for (int i = 0; i < 100; i++) ui.Tick(0.016);

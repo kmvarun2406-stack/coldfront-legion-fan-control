@@ -30,10 +30,10 @@ class MainUi
     readonly Look look = new Look();
     readonly WindField wind;
     readonly FanDial fanA, fanB;
-    readonly HeatDial dial;
+    readonly HeatDial dial, gpuDial;
     readonly HistoryGraph graph;
     readonly Grid root;
-    readonly TextBlock gpu, status, autoText, hotkeyNote;
+    readonly TextBlock status, autoText, hotkeyNote;
     readonly ToggleButton max;
     readonly Border panel;
     readonly RadioButton[] modes;
@@ -79,12 +79,13 @@ class MainUi
         Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width);
 
         root = Find<Grid>("Root");
-        gpu = Find<TextBlock>("Gpu"); status = Find<TextBlock>("Status"); autoText = Find<TextBlock>("AutoText"); hotkeyNote = Find<TextBlock>("HotkeyNote");
+        status = Find<TextBlock>("Status"); autoText = Find<TextBlock>("AutoText"); hotkeyNote = Find<TextBlock>("HotkeyNote");
         max = Find<ToggleButton>("MaxFan"); panel = Find<Border>("Panel");
         modes = new[] { Find<RadioButton>("Mode1"), Find<RadioButton>("Mode2"), Find<RadioButton>("Mode3") };
         fanA = new FanDial(Find<Button>("FanA")); fanB = new FanDial(Find<Button>("FanB"));
         wind = new WindField(look); Find<Grid>("WindHost").Children.Add(wind);
-        dial = new HeatDial(look); Find<Grid>("DialHost").Children.Add(dial);
+        dial = new HeatDial(look, settings, "CPU"); Find<Grid>("DialHost").Children.Add(dial);
+        gpuDial = new HeatDial(look, settings, "GPU"); Find<Grid>("GpuDialHost").Children.Add(gpuDial);
         graph = new HistoryGraph(look, history); Find<Grid>("GraphHost").Children.Add(graph);
         reactive = new Control[] { max, modes[0], modes[1], modes[2] };
 
@@ -101,6 +102,7 @@ class MainUi
 
         BindSettings();
         dial.ValueChanged += delegate { if (!loading) { settings.Trigger = (int)dial.Value; Changed(); } };
+        gpuDial.ValueChanged += delegate { if (!loading) { settings.GpuTrigger = (int)gpuDial.Value; Changed(); } };
         saveDelay.Tick += delegate { Flush(); };
         Find<Button>("Reset").Click += delegate { settings.Reset(); Changed(); };
         Find<Button>("Customise").Click += delegate { OpenPanel(panel.Visibility != Visibility.Visible); };
@@ -200,17 +202,25 @@ class MainUi
             string format;
             if (SliderText.TryGetValue(f.Name, out format)) Find<TextBlock>("L_" + f.Name).Text = string.Format(format, v);
         }
-        dial.Value = settings.Trigger;
-        dial.IsEnabled = settings.Auto;
+        dial.Value = settings.Trigger; gpuDial.Value = settings.GpuTrigger;
+        dial.IsEnabled = settings.Auto; gpuDial.IsEnabled = settings.GpuAuto;
         loading = false;
+    }
+
+    bool AnyAuto { get { return settings.Auto || settings.GpuAuto; } }
+    // "CPU 75°C or GPU 75°C", naming only the chips that are switched on.
+    string Chips(int lower, string join)
+    {
+        string c = "CPU " + (settings.Trigger - lower) + "°C", g = "GPU " + (settings.GpuTrigger - lower) + "°C";
+        return settings.Auto && settings.GpuAuto ? c + join + g : settings.Auto ? c : g;
     }
 
     // Brings the whole window in line with the settings.
     void Apply()
     {
         LoadControls();
-        autoText.Text = settings.Auto
-            ? (settings.Always ? "Any time: starts at " : "When gaming: starts at ") + settings.Trigger + "°C, stops at " + (settings.Trigger - settings.CoolDown) + "°C. Drag the dial marker to change it."
+        autoText.Text = AnyAuto
+            ? "Starts at " + Chips(0, " or ") + (settings.Always ? "" : " in games") + ". Stops " + settings.CoolDown + "° lower. Drag a marker to change it."
             : "Off. Max fan only runs when you turn it on.";
         fanA.Name = settings.Fan1; fanB.Name = settings.Fan2;
         graph.Minutes = settings.History;
@@ -258,7 +268,7 @@ class MainUi
 
     void SetAccent()
     {
-        look.Accent = Look.ForTemp(last != null && last.Error == null ? last.Cpu : 0, settings, look.Bg);
+        look.Accent = Look.ForTemp(last != null && last.Error == null ? Math.Max(last.Cpu, last.Gpu) : 0, settings, look.Bg);
         Window.Resources["Accent"] = Look.Brush(look.Accent, 1);
         Window.Resources["OnAccent"] = Look.Brush(Look.Contrast(look.Accent, Colors.White) > Look.Contrast(look.Accent, Colors.Black) ? Colors.White : Colors.Black, 1);
         fanA.Accent = fanB.Accent = look.Accent;
@@ -293,12 +303,12 @@ class MainUi
         // Slower while another window, such as a game, has focus.
         frames.Interval = TimeSpan.FromMilliseconds(!Window.IsActive ? 66 : settings.Motion == 2 ? 16 : 33);
         frames.IsEnabled = Window.IsVisible && Window.WindowState != WindowState.Minimized && !calm;
-        if (calm) { dial.Settle(); wind.Tick(0); }
+        if (calm) { { dial.Settle(); gpuDial.Settle(); } wind.Tick(0); }
     }
 
     public void Tick(double dt)
     {
-        fanA.Tick(dt); fanB.Tick(dt); dial.Tick(dt);
+        fanA.Tick(dt); fanB.Tick(dt); dial.Tick(dt); gpuDial.Tick(dt);
         if (wind.ActualWidth > 0)
             wind.Sources = new[] { fanA.Button.TranslatePoint(new Point(105, 105), root), fanB.Button.TranslatePoint(new Point(105, 105), root) };
         wind.Flow = Math.Min(1, (fanA.Speed + fanB.Speed) / 2 / 4300);
@@ -349,10 +359,10 @@ class MainUi
         if (s.Error != null) text = "Can't read the fans. Trying again. " + s.Error;
         else if (!s.OnAc) text = "On battery. Plug in the charger to use max fan.";
         else if (s.MaxOn)
-            text = (s.Automatic ? (s.Gaming ? "Max fan is on for your game. " : "CPU is hot, so max fan is on. ") : s.MinutesLeft > 0 ? "Max fan is on for " + s.MinutesLeft + " more min. " : "Max fan is on. ")
+            text = (s.Automatic ? (s.Gaming ? "Max fan is on for your game. " : (s.ByGpu ? "GPU" : "CPU") + " is hot, so max fan is on. ") : s.MinutesLeft > 0 ? "Max fan is on for " + s.MinutesLeft + " more min. " : "Max fan is on. ")
                  + (s.Mode >= 1 && s.Mode <= 3 ? ModeNames[s.Mode - 1] + " mode applies when it turns off." : "");
-        else if (s.Gaming && settings.Auto) text = s.Dismissed ? "Game detected. Automatic max fan is paused until it ends." : "Game detected. Max fan starts at " + settings.Trigger + "°C.";
-        else if (s.Dismissed && settings.Auto) text = "Automatic max fan is paused until the CPU cools to " + (settings.Trigger - settings.CoolDown) + "°C.";
+        else if (s.Gaming && AnyAuto) text = s.Dismissed ? "Game detected. Automatic max fan is paused until it ends." : "Game detected. Max fan starts at " + Chips(0, " or ") + ".";
+        else if (s.Dismissed && AnyAuto) text = "Automatic max fan is paused until " + Chips(settings.CoolDown, " and ") + ".";
         else if (s.Fan1 > 3000) text = "Max fan is off. The fans take about a minute to slow down.";
         else text = "Lenovo is controlling the fans.";
         status.Text = saveFailed ? "Couldn't save your settings. They will be lost when you exit." : text;
@@ -364,10 +374,9 @@ class MainUi
         last = s;
         bool ok = s.Error == null;
         fanA.Show(ok ? s.Fan1 : (int?)null); fanB.Show(ok ? s.Fan2 : (int?)null);
-        dial.Temp = ok ? s.Cpu : 0;
-        gpu.Text = ok && s.Gpu > 0 ? s.Gpu + "°C" : "--";
+        dial.Temp = ok ? s.Cpu : 0; gpuDial.Temp = ok ? s.Gpu : 0;
         if (ok) SetAccent();  // also redraws the graph
-        if (!frames.IsEnabled) dial.Settle();
+        if (!frames.IsEnabled) { dial.Settle(); gpuDial.Settle(); }
         ShowStatus(s);
         if (s.Handled < waiting) return;  // taken before the user's last click
 

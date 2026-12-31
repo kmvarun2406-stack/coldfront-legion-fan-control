@@ -233,16 +233,19 @@ class HeatDial : RangeBase
 {
     const double Low = 30, High = 100, From = 135, Sweep = 270, R = 100;
     readonly Look look;
+    readonly Settings settings;
+    readonly string chip;
     double shown = Low;
     int temp;
     bool dragging, hover;
 
-    public HeatDial(Look look)
+    public HeatDial(Look look, Settings settings, string chip)
     {
-        this.look = look;
+        this.look = look; this.settings = settings; this.chip = chip;
+        LayoutTransform = new ScaleTransform(0.8, 0.8);  // two dials share the row
         Minimum = 65; Maximum = 90; SmallChange = 1; LargeChange = 5;
         Focusable = true; FocusVisualStyle = null; Width = 280; Height = 250;
-        System.Windows.Automation.AutomationProperties.SetName(this, "Temperature that starts max fan");
+        System.Windows.Automation.AutomationProperties.SetName(this, chip + " temperature that starts max fan");
         IsEnabledChanged += delegate { InvalidateVisual(); };
     }
 
@@ -322,14 +325,15 @@ class HeatDial : RangeBase
     protected override void OnRender(DrawingContext dc)
     {
         dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
+        var own = Look.ForTemp(temp, settings, look.Bg);  // each dial shows its own chip's heat
         dc.DrawEllipse(Look.Brush(look.Bg, 0.72), null, Centre, R, R);
         Arc(dc, From, From + Sweep, new Pen(Look.Brush(look.Track, 0.55), 12) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
-        Arc(dc, From, Angle(shown), new Pen(Look.Brush(look.Accent, 1), 12) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
+        Arc(dc, From, Angle(shown), new Pen(Look.Brush(own, 1), 12) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round });
         for (int t = 30; t <= 100; t += 10) dc.DrawLine(new Pen(Look.Brush(look.Muted, 0.7), 1.5), At(Angle(t), R - 12), At(Angle(t), R - 18));
 
-        var big = Look.Words(this, temp > 0 ? temp + "°" : "--", 66, look.Accent, true);
+        var big = Look.Words(this, temp > 0 ? temp + "°" : "--", 66, own, true);
         dc.DrawText(big, new Point(Centre.X - big.Width / 2 + (temp > 0 ? 7 : 0), Centre.Y - big.Height / 2 - 6));
-        var label = Look.Words(this, "CPU", 15, look.Muted, false);
+        var label = Look.Words(this, chip, 17, look.Muted, false);
         dc.DrawText(label, new Point(Centre.X - label.Width / 2, Centre.Y + 32));
 
         double a = Angle(Value);
@@ -337,7 +341,7 @@ class HeatDial : RangeBase
         double size = dragging ? 13 : hover ? 12 : 10;
         dc.DrawEllipse(Look.Brush(look.Text, alpha), new Pen(Look.Brush(look.Bg, 1), 3), At(a, R), size, size);
         if (IsKeyboardFocused) dc.DrawEllipse(null, new Pen(Look.Brush(look.Text, 1), 2), At(a, R), size + 5, size + 5);
-        var mark = Look.Words(this, (int)Value + "°", 15, look.Text, true);
+        var mark = Look.Words(this, (int)Value + "°", 17, look.Text, true);
         mark.SetForegroundBrush(Look.Brush(look.Text, IsEnabled ? 1 : 0.6));
         var m = At(a, R + 28);
         dc.DrawText(mark, new Point(m.X - mark.Width / 2, m.Y - mark.Height / 2));

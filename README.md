@@ -1,16 +1,16 @@
 # Coldfront
 
-**Keep a Legion S7 cool without watching it.** Coldfront turns on max fan when your CPU gets hot, then hands the fans back to Lenovo once it cools.
+**Keep a Legion S7 cool without watching it.** Coldfront turns on max fan when your CPU or GPU gets hot, then hands the fans back to Lenovo once they cool.
 
 ![The CPU heats up, max fan starts by itself, and the CPU cools down](docs/coldfront.gif)
 
 *Animation made in the app's own window with sample values, and sped up.*
 
-> Made for and tested on the **Legion S7 15ACH6 (82K8)** only. It switches between Lenovo's automatic control and max fan. It cannot hold an exact RPM, because this firmware ignores custom fan curves.
+> Made for and tested on the **Legion S7 15ACH6 (82K8)** only. It switches between Lenovo's automatic control and max fan, and both fans always go to max together. It cannot hold an exact RPM, because this firmware ignores custom fan curves.
 
 ## What it does
 
-- **Cools by itself.** Drag the marker on the dial to choose the temperature that starts max fan, any time or only while gaming.
+- **Cools by itself.** The CPU and GPU each have their own dial, trigger temperature and switch. Drag a marker to choose when max fan starts, any time or only while gaming.
 - **One click for max.** Click a fan, use the button or the tray menu, or turn on Ctrl+Alt+M.
 - **Shows what is happening.** Live fan speed, CPU and GPU temperature, and a graph of up to 30 minutes.
 - **Tells you.** Windows alerts when max fan starts or stops, or the CPU reaches 90°C.

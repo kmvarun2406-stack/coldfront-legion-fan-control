@@ -97,15 +97,15 @@ class Controller
             if (onAc) policy.Dismiss();
         }
 
-        if (!settings.Auto) load = 0;
+        if (!settings.Auto && !settings.GpuAuto) load = 0;
         else if (now >= nextLoad)
         {
             nextLoad = now + 5;  // reading all GPU counters takes about half a second
             try { load = gpu.Read(); } catch (Exception) { load = 0; }
         }
 
-        int cpu = hw.CpuTemp();
-        policy.Update(now, cpu, load, onAc, settings);
+        int cpu = hw.CpuTemp(), gpuTemp = hw.GpuTemp();
+        policy.Update(now, cpu, gpuTemp, load, onAc, settings);
         if (!onAc) manual = false;
 
         if (newMode != 0)
@@ -121,9 +121,9 @@ class Controller
 
         return new Snapshot
         {
-            Fan1 = hw.Rpm(0), Fan2 = hw.Rpm(1), Cpu = cpu, Gpu = hw.GpuTemp(),
+            Fan1 = hw.Rpm(0), Fan2 = hw.Rpm(1), Cpu = cpu, Gpu = gpuTemp,
             Mode = applied ? settings.Restore : hw.Mode(),
-            MaxOn = applied, Automatic = applied && !manual, OnAc = onAc, Gaming = policy.Gaming,
+            MaxOn = applied, Automatic = applied && !manual, ByGpu = policy.ByGpu, OnAc = onAc, Gaming = policy.Gaming,
             Load = load, Dismissed = policy.Dismissed, Handled = handled,
             MinutesLeft = applied && manual && manualUntil > 0 ? (int)Math.Ceiling((manualUntil - now) / 60) : 0
         };

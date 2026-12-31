@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Coldfront" Width="1040" Height="720" MinWidth="960" MinHeight="660" WindowStartupLocation="CenterScreen"
+        Title="Coldfront" Width="1160" Height="720" MinWidth="1100" MinHeight="660" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" FontFamily="Bahnschrift, Segoe UI" FontSize="15" UseLayoutRounding="True">
   <Window.Resources>
     <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
@@ -154,19 +154,13 @@
       <Grid Grid.Column="1" Margin="16,20,28,24">
         <Grid.RowDefinitions><RowDefinition Height="256"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <Grid>
-          <Grid.ColumnDefinitions><ColumnDefinition Width="300"/><ColumnDefinition/></Grid.ColumnDefinitions>
-          <Grid x:Name="DialHost" HorizontalAlignment="Left"/>
-          <DockPanel Grid.Column="1" LastChildFill="False">
-            <DockPanel DockPanel.Dock="Top" LastChildFill="False">
-              <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="GPU" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Gpu" Text="--" FontSize="22" FontWeight="Bold" Margin="8,0,0,0" VerticalAlignment="Center"/>
-              </StackPanel>
-              <Button x:Name="Customise" DockPanel.Dock="Right" Content="Customise"/>
-            </DockPanel>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+          <StackPanel><Grid x:Name="DialHost"/><CheckBox x:Name="S_Auto" Content="CPU starts max fan" Margin="16,8,16,0"/></StackPanel>
+          <StackPanel Grid.Column="1"><Grid x:Name="GpuDialHost"/><CheckBox x:Name="S_GpuAuto" Content="GPU starts max fan" Margin="16,8,16,0"/></StackPanel>
+          <DockPanel Grid.Column="2" Margin="16,0,0,0" LastChildFill="False">
+            <Button x:Name="Customise" DockPanel.Dock="Top" HorizontalAlignment="Right" Content="Customise"/>
             <ToggleButton x:Name="MaxFan" DockPanel.Dock="Top" Style="{StaticResource Max}" Height="60" FontSize="20" FontWeight="Bold" Content="Turn on max fan" Margin="0,18,0,0"/>
             <TextBlock x:Name="Status" DockPanel.Dock="Top" Text="Reading fans..." TextWrapping="Wrap" Height="42" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
-            <CheckBox x:Name="S_Auto" DockPanel.Dock="Top" Content="Automatic max fan" FontWeight="SemiBold" Margin="0,8,0,0"/>
             <TextBlock x:Name="AutoText" DockPanel.Dock="Top" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
           </DockPanel>
         </Grid>

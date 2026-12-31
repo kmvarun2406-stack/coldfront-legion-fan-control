@@ -8,58 +8,90 @@ static class LogicTest
     static Policy Playing()
     {
         var p = new Policy();
-        for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 90, true, S);
+        for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 40, 90, true, S);
         return p;
     }
 
     static void TestPolicy()
     {
         var p = new Policy();
-        p.Update(0, 95, 5, true, S); Check(!p.MaxOn, "hot but not gaming stays off");
-        p.Update(1, 95, 90, true, S); p.Update(5, 95, 90, true, S); Check(!p.Gaming, "short GPU burst is not a game");
+        p.Update(0, 95, 40, 5, true, S); Check(!p.MaxOn, "hot but not gaming stays off");
+        p.Update(1, 95, 40, 90, true, S); p.Update(5, 95, 40, 90, true, S); Check(!p.Gaming, "short GPU burst is not a game");
 
         p = Playing(); Check(p.Gaming && !p.MaxOn, "cool game stays off");
-        p.Update(12, 75, 90, true, S); Check(p.MaxOn, "on at trigger");
-        p.Update(14, 66, 90, true, S); Check(p.MaxOn, "stays on inside the cool-down gap");
-        p.Update(16, 0, 90, true, S); Check(p.MaxOn, "missing reading keeps state");
-        p.Update(18, 65, 90, true, S); Check(!p.MaxOn, "off at trigger - gap");
-        p.Update(20, 80, 90, true, S); p.Dismiss();
-        p.Update(22, 85, 90, true, S); Check(!p.MaxOn, "dismissed stays off");
-        p.Update(24, 85, 0, true, S); p.Update(50, 85, 0, true, S); Check(p.Gaming, "loading screen does not end game");
-        p.Update(84, 85, 0, true, S); Check(!p.Gaming, "game ends after 60 s idle");
-        p.Update(86, 85, 90, true, S); p.Update(96, 85, 90, true, S); Check(p.MaxOn, "next game works after dismiss");
-        p.Update(98, 85, 90, false, S); Check(!p.MaxOn, "off on battery");
-        p.Update(99, 85, 90, true, new Settings { Auto = false }); Check(!p.MaxOn, "off when disabled");
+        p.Update(12, 75, 40, 90, true, S); Check(p.MaxOn, "on at trigger");
+        p.Update(14, 66, 40, 90, true, S); Check(p.MaxOn, "stays on inside the cool-down gap");
+        p.Update(16, 0, 40, 90, true, S); Check(p.MaxOn, "missing reading keeps state");
+        p.Update(18, 65, 40, 90, true, S); Check(!p.MaxOn, "off at trigger - gap");
+        p.Update(20, 80, 40, 90, true, S); p.Dismiss();
+        p.Update(22, 85, 40, 90, true, S); Check(!p.MaxOn, "dismissed stays off");
+        p.Update(24, 85, 40, 0, true, S); p.Update(50, 85, 40, 0, true, S); Check(p.Gaming, "loading screen does not end game");
+        p.Update(84, 85, 40, 0, true, S); Check(!p.Gaming, "game ends after 60 s idle");
+        p.Update(86, 85, 40, 90, true, S); p.Update(96, 85, 40, 90, true, S); Check(p.MaxOn, "next game works after dismiss");
+        p.Update(98, 85, 40, 90, false, S); Check(!p.MaxOn, "off on battery");
+        p.Update(99, 85, 40, 90, true, new Settings { Auto = false }); Check(!p.MaxOn, "off when disabled");
     }
 
     static void TestAlways()
     {
         var s = new Settings();
         var p = new Policy();
-        p.Update(0, 80, 0, true, s); p.Update(8, 80, 0, true, s); Check(!p.MaxOn, "short spike is ignored");
-        p.Update(9, 70, 0, true, s); p.Update(11, 80, 0, true, s); p.Update(19, 80, 0, true, s); Check(!p.MaxOn, "spike timer restarts");
-        p.Update(21, 80, 0, true, s); Check(p.MaxOn && !p.Gaming, "on without a game after 10 s of heat");
-        p.Update(23, 70, 0, true, s); Check(p.MaxOn, "stays on inside the gap");
-        p.Update(25, 65, 0, true, s); Check(!p.MaxOn, "off when cooled");
-        p.Update(30, 80, 0, true, s); p.Update(40, 80, 0, true, s); p.Dismiss();
-        p.Update(42, 85, 0, true, s); p.Update(90, 85, 0, true, s); Check(!p.MaxOn && p.Dismissed, "turned off by hand stays off while hot");
-        p.Update(92, 64, 0, true, s); p.Update(94, 80, 0, true, s); p.Update(104, 80, 0, true, s); Check(p.MaxOn, "works again after cooling");
-        p.Update(106, 80, 0, false, s); Check(!p.MaxOn, "off on battery without a game");
+        p.Update(0, 80, 40, 0, true, s); p.Update(8, 80, 40, 0, true, s); Check(!p.MaxOn, "short spike is ignored");
+        p.Update(9, 70, 40, 0, true, s); p.Update(11, 80, 40, 0, true, s); p.Update(19, 80, 40, 0, true, s); Check(!p.MaxOn, "spike timer restarts");
+        p.Update(21, 80, 40, 0, true, s); Check(p.MaxOn && !p.Gaming, "on without a game after 10 s of heat");
+        p.Update(23, 70, 40, 0, true, s); Check(p.MaxOn, "stays on inside the gap");
+        p.Update(25, 65, 40, 0, true, s); Check(!p.MaxOn, "off when cooled");
+        p.Update(30, 80, 40, 0, true, s); p.Update(40, 80, 40, 0, true, s); p.Dismiss();
+        p.Update(42, 85, 40, 0, true, s); p.Update(90, 85, 40, 0, true, s); Check(!p.MaxOn && p.Dismissed, "turned off by hand stays off while hot");
+        p.Update(92, 64, 40, 0, true, s); p.Update(94, 80, 40, 0, true, s); p.Update(104, 80, 40, 0, true, s); Check(p.MaxOn, "works again after cooling");
+        p.Update(106, 80, 40, 0, false, s); Check(!p.MaxOn, "off on battery without a game");
 
         p = new Policy();
-        p.Update(0, 80, 0, true, s); p.Update(10, 80, 0, true, s); p.Dismiss(); p.Update(12, 80, 0, true, s); p.Dismiss();
-        p.Update(14, 80, 0, true, s); Check(!p.MaxOn, "turning it off twice while hot keeps it off");
+        p.Update(0, 80, 40, 0, true, s); p.Update(10, 80, 40, 0, true, s); p.Dismiss(); p.Update(12, 80, 40, 0, true, s); p.Dismiss();
+        p.Update(14, 80, 40, 0, true, s); Check(!p.MaxOn, "turning it off twice while hot keeps it off");
         p = new Policy();
-        p.Update(0, 80, 0, true, s); p.Dismiss(); p.Update(12, 80, 0, true, s); Check(!p.MaxOn, "turning it off during the 10 s wait keeps it off");
+        p.Update(0, 80, 40, 0, true, s); p.Dismiss(); p.Update(12, 80, 40, 0, true, s); Check(!p.MaxOn, "turning it off during the 10 s wait keeps it off");
         p = new Policy();
-        p.Update(0, 60, 0, true, s); p.Dismiss(); p.Update(2, 80, 0, true, s); p.Update(12, 80, 0, true, s); Check(p.MaxOn, "turning it off while cool does not pause automatic");
+        p.Update(0, 60, 40, 0, true, s); p.Dismiss(); p.Update(2, 80, 40, 0, true, s); p.Update(12, 80, 40, 0, true, s); Check(p.MaxOn, "turning it off while cool does not pause automatic");
 
         p = new Policy();
-        for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 90, true, s);
-        p.Update(12, 76, 90, true, s); Check(p.MaxOn, "no wait inside a game");
-        p.Dismiss(); p.Update(14, 85, 0, true, s); p.Update(80, 85, 0, true, s);
+        for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 40, 90, true, s);
+        p.Update(12, 76, 40, 90, true, s); Check(p.MaxOn, "no wait inside a game");
+        p.Dismiss(); p.Update(14, 85, 40, 0, true, s); p.Update(80, 85, 40, 0, true, s);
         Check(!p.Gaming && !p.MaxOn, "game ending does not undo turning it off");
-        p.Update(82, 85, 0, true, S); p.Update(84, 95, 0, true, S); Check(!p.MaxOn, "gaming only: hot desktop stays off");
+        p.Update(82, 85, 40, 0, true, S); p.Update(84, 95, 40, 0, true, S); Check(!p.MaxOn, "gaming only: hot desktop stays off");
+    }
+
+    static void TestGpu()
+    {
+        var s = new Settings { GpuTrigger = 70 };
+        var p = new Policy();
+        p.Update(0, 60, 72, 0, true, s); p.Update(8, 60, 72, 0, true, s); Check(!p.MaxOn, "short GPU spike is ignored");
+        p.Update(10, 60, 72, 0, true, s); Check(p.MaxOn && p.ByGpu, "a hot GPU starts max fan while the CPU is cool");
+        p.Update(12, 80, 61, 0, true, s); p.Update(22, 80, 61, 0, true, s); Check(p.MaxOn && !p.ByGpu, "CPU joins");
+        p.Update(24, 80, 60, 0, true, s); Check(p.MaxOn, "GPU cooling does not stop max fan the CPU still needs");
+        p.Update(26, 65, 60, 0, true, s); Check(!p.MaxOn, "off when both have cooled");
+
+        p = new Policy();
+        for (int t = 0; t <= 10; t += 2) p.Update(t, 60, 60, 90, true, s);
+        p.Update(12, 60, 70, 90, true, s); Check(p.MaxOn, "GPU has no wait inside a game");
+        p.Update(14, 60, 0, 90, true, s); p.Update(40, 60, 0, 90, true, s); Check(p.MaxOn, "short missing GPU reading keeps state");
+        p.Update(45, 60, 0, 90, true, s); Check(!p.MaxOn, "a sleeping GPU lets go of max fan");
+
+        var off = new Settings { GpuAuto = false };
+        p = new Policy(); p.Update(0, 60, 88, 0, true, off); p.Update(20, 60, 88, 0, true, off); Check(!p.MaxOn, "GPU switch off: GPU is ignored");
+        p.Update(22, 80, 88, 0, true, off); p.Update(32, 80, 88, 0, true, off); Check(p.MaxOn, "GPU switch off: CPU still works");
+        off = new Settings { Auto = false };
+        p = new Policy(); p.Update(0, 95, 40, 0, true, off); p.Update(20, 95, 40, 0, true, off); Check(!p.MaxOn, "CPU switch off: CPU is ignored");
+        p.Update(22, 95, 80, 0, true, off); p.Update(32, 95, 80, 0, true, off); Check(p.ByGpu, "CPU switch off: GPU still works");
+
+        p = new Policy(); p.Update(0, 60, 80, 0, true, s); p.Update(10, 60, 80, 0, true, s); p.Dismiss();
+        p.Update(12, 60, 80, 0, true, s); p.Update(30, 60, 80, 0, true, s); Check(!p.MaxOn && p.Dismissed, "turned off by hand stays off while the GPU is hot");
+        p.Update(32, 60, 60, 0, true, s); Check(!p.Dismissed, "automatic returns once the GPU cools");
+
+        var a = new Alerts(); a.Next(Snap(60, false), s);
+        var g = Snap(60, true); g.Gpu = 72; g.ByGpu = true; Check(a.Next(g, s) == "Max fan on. GPU reached 72°C.", "alert names the GPU");
+        var c = Snap(60, false); c.Gpu = 60; Check(a.Next(c, s) == "Max fan off. GPU cooled to 60°C.", "cooled alert names the GPU");
     }
 
     static Snapshot Snap(int cpu, bool max) { return new Snapshot { Cpu = cpu, MaxOn = max, Automatic = max, OnAc = true, Gaming = true }; }
@@ -108,9 +140,9 @@ static class LogicTest
             s.Fan1 = "Left = CPU"; s.Save(); s.Save();
             Check(Settings.Load().Fan1 == "Left = CPU", "text with = survives");
             s.Reset(); Check(s.Trigger == 75 && s.Restore == 2, "reset keeps the pending mode restore");
-            File.WriteAllLines(file, new[] { "junk", "=", "Trigger=999", "Warm=80", "Hot=10", "HotColor=red", "Fan2=   ", "History=7", "Restore=255", "Motion=x" });
+            File.WriteAllLines(file, new[] { "junk", "=", "Trigger=999", "GpuTrigger=5", "Warm=80", "Hot=10", "HotColor=red", "Fan2=   ", "History=7", "Restore=255", "Motion=x" });
             s = Settings.Load();
-            Check(s.Trigger == 90 && s.Hot == 85 && s.HotColor == "#FF5A52" && s.Fan2 == "Fan 2" && s.History == 5 && s.Restore == 0 && s.Motion == 2, "bad values are repaired");
+            Check(s.Trigger == 90 && s.GpuTrigger == 65 && s.Hot == 85 && s.HotColor == "#FF5A52" && s.Fan2 == "Fan 2" && s.History == 5 && s.Restore == 0 && s.Motion == 2, "bad values are repaired");
 
             var log = Path.Combine(Settings.Dir, "log.csv");
             Log.Write(Snap(76, true), "Max fan on, really");
@@ -126,7 +158,7 @@ static class LogicTest
 
     static void Main()
     {
-        TestPolicy(); TestAlways(); TestAlerts(); TestSettings();
+        TestPolicy(); TestAlways(); TestGpu(); TestAlerts(); TestSettings();
         Console.WriteLine("logic tests passed");
     }
 }

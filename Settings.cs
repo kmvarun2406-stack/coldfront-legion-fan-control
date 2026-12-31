@@ -6,9 +6,9 @@ using System.Text.RegularExpressions;
 // Every public field is saved as Name=value, and drives the control named S_Name in the window.
 class Settings
 {
-    public bool Auto = true, Always = true, MouseFx = true, OnTop, Hotkey;
+    public bool Auto = true, GpuAuto = true, Always = true, MouseFx = true, OnTop, Hotkey;
     public bool AlertOn = true, AlertOff = true, AlertHot = true, AlertError = true;
-    public int Trigger = 75, CoolDown = 10, GameLoad = 40, MaxMinutes;
+    public int Trigger = 75, GpuTrigger = 75, CoolDown = 10, GameLoad = 40, MaxMinutes;
     public int Warm = 65, Hot = 80, Motion = 2, Airflow = 60, History = 5;
     public string Theme = "windows", CoolColor = "#4CC2FF", WarmColor = "#FF9D3B", HotColor = "#FF5A52";
     public string Fan1 = "Fan 1", Fan2 = "Fan 2";
@@ -75,6 +75,7 @@ class Settings
     public void Normalize()
     {
         Trigger = Clamp(Trigger, 65, 90);
+        GpuTrigger = Clamp(GpuTrigger, 65, 90);
         CoolDown = Clamp(CoolDown, 5, 20);
         GameLoad = Clamp(GameLoad, 20, 80);
         MaxMinutes = OneOf(MaxMinutes, 0, 0, 10, 30, 60);
@@ -93,7 +94,7 @@ class Settings
 class Snapshot
 {
     public int Fan1, Fan2, Cpu, Gpu, Mode;
-    public bool MaxOn, Automatic, OnAc, Gaming, Dismissed;
+    public bool MaxOn, Automatic, ByGpu, OnAc, Gaming, Dismissed;
     public int MinutesLeft;  // manual max fan timer, 0 = no timer
     public int Handled;      // last UI request this snapshot includes
     public double Load;      // NVIDIA 3D load, percent
