@@ -73,10 +73,7 @@ class MainUi
             if (s != null) Window.Icon = BitmapFrame.Create(s, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
 
         // Small or highly scaled screens: never open taller than the space above the taskbar.
-        Window.MinHeight = Math.Min(Window.MinHeight, SystemParameters.WorkArea.Height);
-        Window.MinWidth = Math.Min(Window.MinWidth, SystemParameters.WorkArea.Width);
-        Window.Height = Math.Min(Window.Height, SystemParameters.WorkArea.Height);
-        Window.Width = Math.Min(Window.Width, SystemParameters.WorkArea.Width);
+        Fit(SystemParameters.WorkArea.Size);
 
         root = Find<Grid>("Root");
         status = Find<TextBlock>("Status"); autoText = Find<TextBlock>("AutoText"); hotkeyNote = Find<TextBlock>("HotkeyNote");
@@ -124,6 +121,15 @@ class MainUi
         Window.Activated += delegate { UpdateAnimation(); };
         Window.Deactivated += delegate { UpdateAnimation(); };
         Apply();
+    }
+
+    // Shrinks the content too, so the controls are never squeezed or cut off.
+    public void Fit(Size screen)
+    {
+        double scale = Math.Min(1, Math.Min(screen.Width / Window.MinWidth, screen.Height / Window.MinHeight));
+        if (scale < 1) Find<Grid>("Main").LayoutTransform = new ScaleTransform(scale, scale);
+        Window.MinHeight = Math.Min(Window.MinHeight, screen.Height); Window.Height = Math.Min(Window.Height, screen.Height);
+        Window.MinWidth = Math.Min(Window.MinWidth, screen.Width); Window.Width = Math.Min(Window.Width, screen.Width);
     }
 
     // ---- settings ----
@@ -272,7 +278,7 @@ class MainUi
         Window.Resources["Accent"] = Look.Brush(look.Accent, 1);
         Window.Resources["OnAccent"] = Look.Brush(Look.Contrast(look.Accent, Colors.White) > Look.Contrast(look.Accent, Colors.Black) ? Colors.White : Colors.Black, 1);
         fanA.Accent = fanB.Accent = look.Accent;
-        dial.InvalidateVisual(); graph.InvalidateVisual(); wind.InvalidateVisual();
+        dial.InvalidateVisual(); gpuDial.InvalidateVisual(); graph.InvalidateVisual(); wind.InvalidateVisual();
     }
 
     void OpenPanel(bool open)
@@ -303,7 +309,7 @@ class MainUi
         // Slower while another window, such as a game, has focus.
         frames.Interval = TimeSpan.FromMilliseconds(!Window.IsActive ? 66 : settings.Motion == 2 ? 16 : 33);
         frames.IsEnabled = Window.IsVisible && Window.WindowState != WindowState.Minimized && !calm;
-        if (calm) { { dial.Settle(); gpuDial.Settle(); } wind.Tick(0); }
+        if (calm) { dial.Settle(); gpuDial.Settle(); wind.Tick(0); }
     }
 
     public void Tick(double dt)

@@ -256,6 +256,11 @@ static class Preview
             for (int i = 0; i < 100; i++) ui.Tick(0.016);
             Save(ui, "size-" + (int)size.Width);
         }
+        ui.Fit(new Size(960, 560));
+        ui.Window.Width = 960; ui.Window.Height = 560; ui.Window.UpdateLayout(); Pump(50);
+        for (int i = 0; i < 100; i++) ui.Tick(0.016);
+        Save(ui, "size-small");
+        Check(max.ActualWidth >= 220 && ui.Find<Grid>("GraphHost").ActualHeight >= 150, "controls keep their size on a small screen");
         ui.Window.Close();
     }
 

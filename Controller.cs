@@ -104,7 +104,8 @@ class Controller
             try { load = gpu.Read(); } catch (Exception) { load = 0; }
         }
 
-        int cpu = hw.CpuTemp(), gpuTemp = hw.GpuTemp();
+        int cpu = hw.CpuTemp(), gpuTemp;
+        try { gpuTemp = hw.GpuTemp(); } catch (Exception) { gpuTemp = 0; }  // a missing GPU sensor must not stop CPU cooling
         policy.Update(now, cpu, gpuTemp, load, onAc, settings);
         if (!onAc) manual = false;
 
